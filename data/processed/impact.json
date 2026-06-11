@@ -1,0 +1,28 @@
+{
+  "n_trips": 14817,
+  "late_before": 8157,
+  "late_rate_before_pct": 55.051629884592025,
+  "revenue_at_risk_annual_inr": 202998068.18181816,
+  "scenario": {
+    "top_k": 3,
+    "recovery_pct": 0.35,
+    "upgraded_hubs": [
+      "Gurgaon_Bilaspur_HB (Haryana)",
+      "Bhiwandi_Mankoli_HB (Maharashtra)",
+      "Bangalore_Nelmngla_H (Karnataka)"
+    ],
+    "late_after": 7109,
+    "late_rate_after_pct": 47.97867314571101,
+    "late_reduction_pct": 12.847860733112665,
+    "deliveries_saved_window": 1048,
+    "revenue_recovered_annual_inr": 26080909.09090909,
+    "capex_inr": 150000000,
+    "payback_years": 5.751333263620203
+  },
+  "assumptions": {
+    "sla_buffer": 2.0,
+    "breach_penalty_inr": 1500.0,
+    "annualisation_factor": 16.59090909090909,
+    "window_days": 22
+  }
+}

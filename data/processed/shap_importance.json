@@ -1,0 +1,11 @@
+{
+  "grouped_pct": {
+    "OSRM distance": 41.92446289153578,
+    "OSRM time": 18.522224174837618,
+    "Destination hub embedding (graph)": 18.235584413744753,
+    "Source hub embedding (graph)": 16.46078020591568,
+    "Dispatch hour": 4.132136652310226,
+    "Route type": 0.724811661655955
+  },
+  "graph_features_pct": 34.69636461966043
+}
