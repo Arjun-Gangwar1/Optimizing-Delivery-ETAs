@@ -1,0 +1,13 @@
+.venv/
+.git/
+__pycache__/
+*.pyc
+.pytest_cache/
+additional_external_data/
+data/raw/
+data/interim/
+notebooks/
+reports/figures/
+tests/
+*.md
+Problem*.pdf
