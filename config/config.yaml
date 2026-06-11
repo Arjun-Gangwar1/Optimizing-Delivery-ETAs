@@ -1,0 +1,93 @@
+# =====================================================================
+# Optimizing Delivery ETAs — central configuration
+# Single source of truth for paths, seeds, thresholds and the explicit
+# consulting assumptions (SLA, cost) that the dataset does not provide.
+# =====================================================================
+
+seed: 42
+
+paths:
+  raw: data/raw/delivery_data.csv
+  interim_dir: data/interim
+  processed_dir: data/processed
+  trips: data/interim/trips.parquet            # one row per trip
+  od_legs: data/interim/od_legs.parquet        # one row per (trip, corridor) leg
+  nodes: data/processed/nodes.parquet          # facility table (graph nodes)
+  edges: data/processed/edges.parquet          # corridor table (graph edges, stratified)
+  graph: data/processed/network.graphml        # directed graph object
+  reports_dir: reports
+  figures_dir: reports/figures
+
+# ---- Feature leakage guard --------------------------------------------------
+# These columns are derived from the prediction target (actual delivery time).
+# They must NEVER be used as model input features.
+leaky_columns:
+  - actual_time
+  - segment_actual_time
+  - start_scan_to_end_scan
+  - factor
+  - segment_factor
+  - is_cutoff
+  - cutoff_factor
+  - cutoff_timestamp
+  - od_end_time          # only known after delivery completes
+
+# ---- Time-of-day buckets (derived from od_start_time hour) ------------------
+time_of_day_buckets:
+  night:     [0, 6]      # [start_hour, end_hour) 00:00-05:59
+  morning:   [6, 12]
+  afternoon: [12, 18]
+  evening:   [18, 24]
+
+# ---- Bottleneck / corridor audit -------------------------------------------
+audit:
+  # ">20% over OSRM" is the brief's chronic-delay rule. NOTE: 94.5% of rows
+  # already exceed it, so we ALSO rank by volume-weighted excess severity.
+  chronic_factor_threshold: 1.20
+  min_trips_per_corridor: 5     # corridors below this are too sparse to trust
+
+# ---- SLA definition (DECISION: OSRM x buffer) ------------------------------
+# Promised delivery time = osrm_time * sla_buffer.  A trip breaches its SLA
+# when actual_time > promised_time.
+# CALIBRATION: OSRM is a pure DRIVING-time estimate; observed delivery time runs
+# ~2x higher (trip actual/OSRM median = 2.09) due to dwell, handling and
+# consolidation. A naive 1.3x buffer therefore marks ~95% of trips "late" and is
+# not a credible promise. We set buffer=2.0 (a "2x OSRM" rule-of-thumb); even so
+# 55% of trips breach — Finding #1: OSRM-anchored promises are structurally
+# unreliable and should be replaced by the model's predicted ETA.
+sla:
+  method: osrm_buffer
+  buffer: 2.00
+
+# ---- Route-type cost model (assumptions for FTL vs Carting tradeoff) -------
+# No cost/load column exists; these are stated PLANNING ASSUMPTIONS (tune freely).
+# Cost is modelled PER SHIPMENT so the FTL fixed cost amortises over the
+# corridor's volume (consolidation) — the real FTL-vs-Carting lever.
+cost_model:
+  shipment_kg: 50.0             # representative parcel weight
+  carting_cost_per_kg: 6.0      # -> 300 INR/shipment, ~distance-independent
+  ftl_dispatch_cost: 22000.0    # INR to dispatch one full-truck trunk run
+  truck_capacity_shipments: 120 # shipments a full FTL truck carries
+  volume_for_full_truck: 40     # corridor trips (in window) at which trucks fill
+  value_per_min: 30.0           # INR value of one shipment-minute saved (capacity + SLA)
+  breach_penalty: 1500.0        # INR revenue-at-risk per late shipment
+
+# ---- Impact model (top-hub upgrade simulation) -----------------------------
+impact:
+  recovery_pct: 0.35              # share of a hub's above-OSRM delay removed by an upgrade
+  top_k_hubs: 3                   # how many top hubs to "upgrade" in the headline scenario
+  upgrade_capex_per_hub_inr: 50000000   # assumed one-time upgrade cost per hub (INR)
+  window_days: 22                 # observation window (Sep 12 - Oct 3 2018) for annualisation
+
+# ---- Modelling --------------------------------------------------------------
+model:
+  target: actual_time
+  test_size: 0.2
+  split: temporal               # temporal | group_trip — avoid segment leakage
+  node2vec:
+    dimensions: 64
+    walk_length: 20
+    num_walks: 50
+    window: 5
+    p: 1.0
+    q: 1.0
